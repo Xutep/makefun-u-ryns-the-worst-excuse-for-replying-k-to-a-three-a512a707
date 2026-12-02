@@ -39,20 +39,29 @@ def output_path() -> str:
     return os.environ.get("ENTRY_OUTPUT_PATH", "/output/entry.txt")
 
 
+def validate(text: str) -> str | None:
+    """Return an error message when the entry text breaks a rule, else None.
+
+    One validation path for every rule the harness states (1-280
+    characters, a single line, never blank), so main() stays a thin
+    writer and the rules can be unit-tested without touching the disk.
+    """
+    if not text:
+        return "error: entry is empty"
+    if len(text) > MAX_CHARS:
+        return (
+            f"error: entry is {len(text)} characters, over the "
+            f"{MAX_CHARS}-character limit"
+        )
+    if text != text.strip() or "\n" in text:
+        return "error: entry must be a single line"
+    return None
+
+
 def main() -> int:
     text = entry_text()
-    if not text:
-        print("error: entry is empty", file=sys.stderr)
-        return 1
-    if len(text) > MAX_CHARS:
-        print(
-            f"error: entry is {len(text)} characters, over the "
-            f"{MAX_CHARS}-character limit",
-            file=sys.stderr,
-        )
-        return 1
-    if text != text.strip() or "\n" in text:
-        print("error: entry must be a single line", file=sys.stderr)
+    if (problem := validate(text)) is not None:
+        print(problem, file=sys.stderr)
         return 1
 
     path = output_path()
